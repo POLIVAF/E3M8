@@ -26,6 +26,7 @@ const users = []
 
 app.post('/register', async (req, res) => {
   try {
+    console.log('Usuarios registrados:', users)
     const { username, password } = req.body
 
     // 🔍 Validación básica
@@ -47,7 +48,8 @@ app.post('/register', async (req, res) => {
     const newUser = {
       id: users.length + 1,
       username,
-      password: hashedPassword
+      password: hashedPassword,
+      rol: 'usuario'
     }
 
     users.push(newUser)
@@ -100,6 +102,9 @@ app.post('/login', async (req, res) => {
 function verificarToken(req, res, next) {
   const authHeader = req.headers.authorization
 
+  if (!authHeader) {
+    return res.status(401).json({ error: 'Token requerido' })
+  }
   // Validar existencia y formato
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Token requerido' })
@@ -125,12 +130,23 @@ function verificarToken(req, res, next) {
 
 // perfil
 app.get('/perfil', verificarToken, (req, res) => {
-  res.json({
+  return res.status(200).json({
     mensaje: 'Acceso concedido al perfil',
     usuario: req.usuario
   })
 })
 
+// users
+app.get('/users', verificarToken, (req, res) => {
+  return res.status(200).json({
+    usuario: req.usuario,
+    users: users.map(u => ({ id: u.id, username: u.username, rol: u.rol }))
+  })
+})
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada' })
+})  
 // servidor
 app.listen(PORT, () => {
   console.log(`🚀 Servidor: http://localhost:${PORT}`)
